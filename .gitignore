@@ -1,0 +1,9 @@
+node_modules/
+cache/
+artifacts/
+__pycache__/
+.DS_Store
+.env
+data/*
+!data/README.md
+*.pdf

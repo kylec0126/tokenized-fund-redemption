@@ -1,0 +1,9 @@
+{
+  "name": "tokenized-fund-redemption",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Escrowed redemption prototype and NAV smoothing estimates for tokenized private funds",
+  "license": "MIT",
+  "scripts": { "test": "node test/escrow.test.js" },
+  "devDependencies": { "ethers": "^6.0.0", "hardhat": "^2.30.0", "solc": "0.8.34" }
+}
