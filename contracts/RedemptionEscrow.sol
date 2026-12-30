@@ -99,6 +99,7 @@ contract RedemptionEscrow {
 
     /// @notice Lock shares for redemption. Priced at the NEXT strike.
     function requestRedeem(uint256 amount) external returns (uint256 id) {
+        require(amount <= type(uint128).max, "amount too large"); // stored as uint128
         require(amount > 0 && shares[msg.sender] >= amount, "shares");
         shares[msg.sender] -= amount;
         uint256 epoch = nav.length;

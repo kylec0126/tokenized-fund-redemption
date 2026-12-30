@@ -13,7 +13,7 @@ import sys
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from estimate_kappa import report  # noqa: E402
+from estimate_kappa import add_lags, report  # noqa: E402
 
 
 def load(path):
@@ -41,7 +41,8 @@ if __name__ == "__main__":
         d["rp"] = d.nav.pct_change() * 100
         d["rb"] = d.bk.pct_change() * 100
         d = d[d.m <= "2026-10"].dropna().reset_index(drop=True)
-        report(d, f"{name} total return")
-        report(d[(d.m < "2020-02") | (d.m > "2020-06")], f"{name} excl. Feb-Jun 2020")
-        report(d[d.m >= "2022-07"], f"{name} from Jul 2022")
-        report(d.assign(r=d.rp), f"{name} price only")
+        full = add_lags(d)
+        report(full, f"{name} total return")
+        report(full[(full.m < "2020-02") | (full.m > "2020-06")], f"{name} excl. Feb-Jun 2020")
+        report(add_lags(d[d.m >= "2022-07"]), f"{name} from Jul 2022")
+        report(add_lags(d.assign(r=d.rp)), f"{name} price only")

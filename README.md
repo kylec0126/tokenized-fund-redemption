@@ -19,6 +19,8 @@ $$\hat e_k - e = (1-\kappa)^k (1-e)$$
 
 An **escrowed redemption** targets the second part. It pays most of the money now, holds some back, and settles the rest against a later NAV. The paper derives how long to wait, how much to hold back, and the matching safe loan-to-value.
 
+The model builds on the semi-liquid fund model of Matvos et al. [1], who show that slowly adjusting NAVs let informed investors redeem at the expense of those who stay, and that redemption caps alone do not prevent it.
+
 ## What the data shows
 
 | Fund | Type | $\hat\kappa$ (95% CI) | Months | Escrow at 1% tolerance |
@@ -34,7 +36,7 @@ Lower $\kappa$ means more smoothing. Monthly data cannot rule out $\kappa = 1$ (
 | Path | Contents |
 |---|---|
 | `contracts/RedemptionEscrow.sol` | Redemption module: next-NAV pricing, pro rata gate, advance, holdback, later settlement |
-| `test/escrow.test.js` | 17 functional and adversarial checks |
+| `test/escrow.test.js` | 18 functional and adversarial checks |
 | `remix/tests.js` | The original version of the checks, run in Remix for the paper |
 | `analysis/estimate_kappa.py` | $\kappa$ and lagged betas for CRDIX |
 | `analysis/estimate_funds.py` | The same for several funds, with distributions added back |
@@ -72,7 +74,12 @@ python analysis/estimate_tipwx.py data/tipwx.txt data/vnq.txt
 - The contract cannot tell a wrong NAV from a right one. Test T5 shows the resulting loss.
 - If the holdback is too small, the contract records the shortfall but cannot recover it (test T3).
 - A smoothed NAV creates the opportunity for extraction. These estimates do not show that anyone used it.
+- **Interval funds cannot use this escrow.** They must pay within 7 days of pricing, but the horizons above are one to eight monthly updates. NAVs published within those 7 days may not yet reflect the true value, so settling against them would not fix the smoothing. All three funds in the table were interval funds during the sample. A private feeder fund can agree to a longer wait by contract.
 - Protecting the fund can push the loss onto market makers who quote the last NAV.
+
+## Reference
+
+[1] Matvos, G., Piskorski, T., Seru, A., Zhao, C.: Wealth transfers and runs on unsophisticated investors in semi-liquid private credit (2026), working paper, SSRN
 
 ## AI use
 

@@ -6,7 +6,9 @@ Inputs (download yourself; not redistributed):
 
 Method: monthly NAV (price-only) returns; AR(1) slope rho gives kappa = 1 - rho
 (Getmansky-Lo-Makarov 2004 with geometric smoothing); Dimson (1979) betas on BKLN
-at lags 0-2. Newey-West standard errors with 3 lags.
+at lags 0-2. Newey-West standard errors with 3 lags. A row is used only if its lags
+come from the months directly before it. To exclude months from the middle of the
+sample, call add_lags first, so that lags never jump over the removed months.
 """
 import sys
 import numpy as np
@@ -39,10 +41,23 @@ def newey_west(y, xs, lags=3):
     return b, se
 
 
+def add_lags(d):
+    """Add lagged returns, left blank where the earlier month is missing."""
+    d = d.copy()
+    month = pd.Series([p.ordinal for p in pd.PeriodIndex(d.m, freq="M")], index=d.index)
+    prev1, prev2 = month - month.shift(1) == 1, month - month.shift(2) == 2
+    d["r1"] = d.r.shift(1).where(prev1)
+    d["rb1"] = d.rb.shift(1).where(prev1)
+    d["rb2"] = d.rb.shift(2).where(prev2)
+    return d
+
+
 def report(d, label):
-    r, rb = d.r.values, d.rb.values
-    b, se = newey_west(r[1:], [r[:-1]])
-    bd, sd = newey_west(r[2:], [rb[2:], rb[1:-1], rb[:-2]])
+    """Print estimates for a sample that already has lags (see add_lags)."""
+    a = d.dropna(subset=["r", "r1"])
+    b, se = newey_west(a.r.values, [a.r1.values])
+    a = d.dropna(subset=["r", "rb", "rb1", "rb2"])
+    bd, sd = newey_west(a.r.values, [a.rb.values, a.rb1.values, a.rb2.values])
     print(f"{label}: n={len(d)}  kappa={1 - b[1]:.2f} "
           f"[{1 - b[1] - 1.96 * se[1]:.2f}, {1 - b[1] + 1.96 * se[1]:.2f}]  "
           f"b0={bd[1]:.2f}({sd[1]:.2f}) b1={bd[2]:.2f}({sd[2]:.2f}) b2={bd[3]:.2f}({sd[3]:.2f})")
@@ -57,6 +72,7 @@ if __name__ == "__main__":
     d["r"] = d.nav.pct_change() * 100
     d["rb"] = d.bk.pct_change() * 100
     d = d[d.m <= "2026-10"].dropna().reset_index(drop=True)
-    report(d, "Full sample")
-    report(d[(d.m < "2020-02") | (d.m > "2020-06")], "Excluding Feb-Jun 2020")
-    report(d[d.m >= "2022-07"], "Post mid-2022")
+    full = add_lags(d)
+    report(full, "Full sample")
+    report(full[(full.m < "2020-02") | (full.m > "2020-06")], "Excluding Feb-Jun 2020")
+    report(add_lags(d[d.m >= "2022-07"]), "Post mid-2022")

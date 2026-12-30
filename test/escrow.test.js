@@ -1,4 +1,5 @@
-// Runs the 17 checks from Appendix E on an in-process Hardhat network. Run: npm test
+// Runs 18 checks on an in-process Hardhat network: the 17 from Appendix E (T1-T6),
+// plus a uint128 bound on redemption requests (T7). Run: npm test
 const fs = require("fs");
 const path = require("path");
 const solc = require("solc");
@@ -117,6 +118,12 @@ async function main() {
     await run(es.postNav(E("1.175"))); await run(es.settle(0));
     const fin = F(await st.balanceOf(a.address));
     check("T6  top-up pays 40 * nav[3] in total", fin === "47.0", fin);
+  }
+  { // T7: requests are stored as uint128, so larger amounts must not be truncated
+    const { es } = await deploy(1112, 1, 500);
+    const tooLarge = 2n ** 128n; // type(uint128).max + 1
+    await run(es.mintShares(a.address, tooLarge));
+    await reverts("T7  cannot request more than uint128 max", () => es.connect(a).requestRedeem(tooLarge), "amount too large");
   }
   console.log(`\n${total - failed}/${total} passed`);
   process.exit(failed ? 1 : 0);
